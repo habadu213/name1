@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Birthday Adventure Game</title>
+
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      color: white;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* ================= GAME ================= */
+    #game {
+      position: relative;
+      width: 900px;
+      height: 500px;
+      margin: 50px auto;
+      background: linear-gradient(to bottom, #c7e9ff 0%, #c7e9ff 70%, #c1ffc1 70%, #c1ffc1 100%);
+      border: 2px solid white;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+    }
+
+    #player {
+      position: absolute;
+      bottom: 20px;
+      left: 60px;
+      width: 50px;
+      height: 50px;
+    }
+
+    #playerSvg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .obstacle {
+      position: absolute;
+      bottom: 20px;
+      width: 40px;
+      height: 40px;
+      background: none;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+    }
+
+    #instruction {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 24px;
+      color: #4a235a;
+      text-align: center;
+      z-index: 10;
+      transition: opacity 0.5s;
+    }
+
+    #instruction.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #milestoneMessage {
+      position: absolute;
+      top: 520px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 32px;
+      font-family: 'Arial Black', 'Impact', sans-serif;
+      font-weight: bold;
+      color: white;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease-in-out;
+      z-index: 100;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+
+    #milestoneMessage.show {
+      opacity: 1;
+    }
+
+    #tryAgainMessage {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      font-family: 'Arial Black', 'Impact', sans-serif;
+      font-weight: bold;
+      color: #ff6b6b;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease-in-out;
+      z-index: 20;
+      text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+      letter-spacing: 2px;
+    }
+
+    #tryAgainMessage.show {
+      opacity: 1;
+    }
+
+    /* ================= EVASION STAGE ================= */
+    #evasionStage {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      display: none;
+      z-index: 900;
+      overflow: hidden;
+    }
+
+    #evasionStage.active {
+      display: block;
+    }
+
+    #winText {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 32px;
+    }
+
+    #tauntText {
+      position: fixed;
+      top: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-style: italic;
+      font-size: 32px;
+      font-family: 'Arial Black', 'Impact', sans-serif;
+      font-weight: bold;
+      color: #ff6b6b;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+      pointer-events: none;
+      transition: all 0.3s ease-out;
+    }
+
+    #nextBtn {
+      position: absolute;
+      padding: 24px 48px;
+      font-size: 28px;
+      font-family: 'Arial Black', 'Impact', sans-serif;
+      font-weight: bold;
+      cursor: pointer;
+      background-color: #4caf50;
+      color: white;
+      border: 3px solid #2e7d32;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    #nextBtn:hover {
+      background-color: #45a049;
+      transform: scale(1.05);
+    }
+  </style>
+  <!-- ================= CAKE STAGE ================= -->
+  <style>
+    #cakeStage {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(135deg, #b3e5fc 0%, #c7ceea 25%, #b2dfdb 50%, #c8e6c9 75%, #bbdefb 100%);
+      display: none;
+      z-index: 1000;
+      overflow: hidden;
+      text-align: center;
+    }
+    #cakeTitle {
+      color: #4a235a;
+      font-size: 2.5em;
+      font-family: 'Arial Black', 'Impact', sans-serif;
+      font-weight: bold;
+      margin-top: 20px;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    }
+    #cakeContainer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 400px;
+      animation: fadeInScale 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      cursor: pointer;
+      transition: opacity 0.8s ease-out, transform 0.3s ease-out;
+    }
+
+    #cakeContainer:hover {
+      transform: translate(-50%, -50%) scale(1.2);
+    }
+
+    #cakeContainer.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @keyframes fadeInScale {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.8);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+
+    #cakeImage {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      user-select: none;
+      pointer-events: none;
+      border-radius: 6px;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.2));
+    }
+    #confetti {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .confetti-piece {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    #cakeInstruction {
+      position: absolute;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-family: 'Arial Black', 'Impact', sans-serif;
+      color: #4a235a;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+      opacity: 0;
+      transition: opacity 0.8s ease-out;
+      pointer-events: none;
+      display: none;
+    }
+
+    #birthdayMessage {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 56px;
+      font-family: 'Brush Script MT', cursive;
+      font-style: italic;
+      color: #4a235a;
+      opacity: 0;
+      transition: opacity 0.8s ease-out;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #birthdayMessage.show {
+      opacity: 1;
+    }
+
+    @keyframes popWord {
+      0% {
+        opacity: 0;
+        transform: scale(0) translateY(20px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes emojiPop {
+      0% {
+        opacity: 1;
+        transform: scale(0) translateY(0);
+      }
+      50% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1) translateY(-200px) rotate(360deg);
+      }
+    }
+
+    .firework-particle {
+      position: fixed;
+      pointer-events: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+  </style>
+  </style>
+</head>
+
+<body>
+
+<div id="milestoneMessage"></div>
+
+<div id="game">
+  <div id="player">
+    <svg id="playerSvg" viewBox="0 0 50 50">
+      <!-- Head -->
+      <circle cx="25" cy="10" r="6" fill="#4169E1" stroke="#4169E1" stroke-width="1"/>
+      <!-- Body -->
+      <line x1="25" y1="16" x2="25" y2="28" stroke="#4169E1" stroke-width="2"/>
+      <!-- Left Arm -->
+      <line x1="25" y1="20" x2="15" y2="18" stroke="#4169E1" stroke-width="2"/>
+      <!-- Right Arm -->
+      <line x1="25" y1="20" x2="35" y2="18" stroke="#4169E1" stroke-width="2"/>
+      <!-- Left Leg -->
+      <line x1="25" y1="28" x2="18" y2="40" stroke="#4169E1" stroke-width="2"/>
+      <!-- Right Leg -->
+      <line x1="25" y1="28" x2="32" y2="40" stroke="#4169E1" stroke-width="2"/>
+    </svg>
+  </div>
+  <div id="score">Score: 0 / 23</div>
+  <div id="instruction">Press SPACE to Jump! 🚀</div>
+  <div id="tryAgainMessage">TRY AGAIN!</div>
+</div>
+
+<div id="evasionStage">
+  <div id="winText">Get your PRIZE!</div>
+  <div id="tauntText">Go on… click the button 😏</div>
+  <button id="nextBtn">Click me</button>
+</div>
+
+<!-- ========== CAKE STAGE ========== -->
+<div id="cakeStage">
+  <div id="confetti"></div>
+  <div id="cakeInstruction">Click the cake! 🎂</div>
+  <div id="cakeContainer">
+    <!-- Cake image only -->
+    <img id="cakeImage" src="assets/cake_full.png" alt="Cake" />
+  </div>
+  <div id="birthdayMessage">Happy Birthday, Wabbie! 🎉</div>
+</div>
+</div>
+
+<script>
+/* ================= GAME LOGIC ================= */
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreText = document.getElementById("score");
+
+let score = 0;
+let isJumping = false;
+let gameRunning = true;
+let obstacleSpawner;
+
+function startGame() {
+  score = 0;
+  gameRunning = true;
+  scoreText.textContent = "Score: 0 / 23";
+  document.querySelectorAll(".obstacle").forEach(o => o.remove());
+  const instruction = document.getElementById("instruction");
+  if (instruction) instruction.classList.add("hidden");
+  obstacleSpawner = setInterval(spawnObstacle, 1500);
+}
+
+function spawnObstacle() {
+  if (!gameRunning) return;
+
+  const obstacle = document.createElement("div");
+  obstacle.classList.add("obstacle");
+  obstacle.style.left = "600px";
+  obstacle.passed = false;
+  
+  // Create spike SVG
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 40 40");
+  svg.setAttribute("width", "40");
+  svg.setAttribute("height", "40");
+  svg.style.pointerEvents = "none";
+  
+  // Create spike (circle with spikes)
+  const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  circle.setAttribute("cx", "20");
+  circle.setAttribute("cy", "20");
+  circle.setAttribute("r", "12");
+  circle.setAttribute("fill", "#ffb3ba");
+  
+  // Create spikes around the circle
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
+    const x1 = 20 + Math.cos(angle) * 12;
+    const y1 = 20 + Math.sin(angle) * 12;
+    const x2 = 20 + Math.cos(angle) * 20;
+    const y2 = 20 + Math.sin(angle) * 20;
+    
+    const spike = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    spike.setAttribute("x1", x1);
+    spike.setAttribute("y1", y1);
+    spike.setAttribute("x2", x2);
+    spike.setAttribute("y2", y2);
+    spike.setAttribute("stroke", "#ff9999");
+    spike.setAttribute("stroke-width", "2");
+    spike.setAttribute("stroke-linecap", "round");
+    svg.appendChild(spike);
+  }
+  
+  svg.appendChild(circle);
+  obstacle.appendChild(svg);
+  game.appendChild(obstacle);
+
+  const move = setInterval(() => {
+    if (!gameRunning) {
+      clearInterval(move);
+      obstacle.remove();
+      return;
+    }
+
+    let left = parseInt(obstacle.style.left);
+    obstacle.style.left = left - 5 + "px";
+
+    const p = player.getBoundingClientRect();
+    const o = obstacle.getBoundingClientRect();
+
+    if (!obstacle.passed && o.right < p.left) {
+      obstacle.passed = true;
+      score++;
+      scoreText.textContent = `Score: ${score} / 23`;
+      
+      // Show milestone message
+      showMilestoneMessage(score);
+      
+      if (score === 23) winGame();
+    }
+
+    if (
+      p.left < o.right &&
+      p.right > o.left &&
+      p.bottom > o.top &&
+      p.top < o.bottom
+    ) {
+      loseGame();
+    }
+
+    if (left < -40) {
+      clearInterval(move);
+      obstacle.remove();
+    }
+  }, 20);
+}
+
+function playJumpSound() {
+  // Create a simple jump sound using Web Audio API
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioContext.currentTime;
+    
+    // Create oscillator for the jump sound
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    
+    // Jump sound: ascending pitch then descending
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(300, now + 0.2);
+    
+    // Fade out volume
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } catch (e) {
+    // Audio context not available, skip sound
+  }
+}
+
+function jump() {
+  if (isJumping || !gameRunning) return;
+  isJumping = true;
+
+  // Play jump sound
+  playJumpSound();
+
+  let height = 0;
+  const maxHeight = 150;
+  const step = 5;
+  
+  function animateJump(isGoingUp) {
+    if (isGoingUp) {
+      if (height >= maxHeight) {
+        animateJump(false);
+        return;
+      }
+      height += step;
+    } else {
+      if (height <= 0) {
+        height = 0;
+        isJumping = false;
+        player.style.bottom = "20px";
+        return;
+      }
+      height -= step;
+    }
+    player.style.bottom = (20 + height) + "px";
+    requestAnimationFrame(() => animateJump(isGoingUp));
+  }
+  
+  animateJump(true);
+}
+
+function loseGame() {
+  gameRunning = false;
+  clearInterval(obstacleSpawner);
+  
+  // Show try again message
+  const tryAgainMsg = document.getElementById("tryAgainMessage");
+  if (tryAgainMsg) {
+    tryAgainMsg.classList.add("show");
+    setTimeout(() => {
+      tryAgainMsg.classList.remove("show");
+    }, 600);
+  }
+  
+  setTimeout(startGame, 800);
+}
+
+const milestoneMessages = [
+  "Hello world!",
+  "2 y/o! Still bebeh",
+  "3 y/o! Baka naglalaro ka na ng games",
+  "4 y/o! Kinder ka na hueh *maybe*",
+  "5 y/o! Smol boiyoh na kawaii uwu",
+  "6 y/o! P E W D I E P I E *refefrence*",
+  "7 y/o! epic elementary days :3",
+  "8 y/o! adik na sa games",
+  "9 y/o! ...or was that a 9 y/o reference?",
+  "10 y/o! Double digits!",
+  "11 y/o! whats 9 plus 11",
+  "12 y/o! ito na siguro ung nag BPHS days mo",
+  "13 y/o! wao u made it daht far",
+  "14 y/o! Nagbibinata na waowawowoaowo",
+  "15 y/o! peptein",
+  "16 y/o! getting mature or getting dumber?",
+  "17 y/o! many friends along the way right? :D",
+  "18 y/o! Legal ka nang makulong, CONGRATS",
+  "19 y/o! SHS days",
+  "20 y/o! Bente",
+  "21 y/o! collage taims",
+  "22 y/o! *but im feelin twenty-twooooooo*",
+  "23 y/o! Whats next? :o"
+];
+
+function showMilestoneMessage(age) {
+  const messageEl = document.getElementById("milestoneMessage");
+  if (!messageEl || age < 1 || age > 23) return;
+  
+  messageEl.textContent = milestoneMessages[age - 1];
+  messageEl.classList.remove("show");
+  
+  // Trigger reflow to restart animation
+  void messageEl.offsetWidth;
+  
+  messageEl.classList.add("show");
+  
+  // Hide after 2 seconds
+  setTimeout(() => {
+    messageEl.classList.remove("show");
+  }, 2000);
+}
+
+function winGame() {
+  gameRunning = false;
+  clearInterval(obstacleSpawner);
+  document.querySelectorAll(".obstacle").forEach(o => o.remove());
+  
+  // Play victory sound
+  playVictorySound();
+  
+  // Show final milestone message with smooth transition to next stage
+  const messageEl = document.getElementById("milestoneMessage");
+  if (messageEl) {
+    messageEl.textContent = milestoneMessages[22]; // 23rd message (index 22)
+    messageEl.classList.add("show");
+    
+    // Transition to next stage after message displays
+    setTimeout(() => {
+      messageEl.classList.remove("show");
+      setTimeout(startEvasionStage, 500);
+    }, 2500); // Show message for 2.5 seconds
+  } else {
+    startEvasionStage();
+  }
+}
+
+function playVictorySound() {
+  const audio = new Audio("assets/freesound_community-cheering-and-clapping-crowd-1-5995.mp3");
+  audio.volume = 0.7;
+  audio.play().catch(err => {
+    console.log("Could not play victory sound:", err);
+  });
+  
+  // Stop the audio after 10 seconds
+  setTimeout(() => {
+    audio.pause();
+    audio.currentTime = 0;
+  }, 10000);
+}
+
+function playCakeSound() {
+  const audio = new Audio("assets/freesound_community-djh-107918.mp3");
+  audio.volume = 0.7;
+  audio.play().catch(err => {
+    console.log("Could not play cake sound:", err);
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    jump();
+  }
+});
+
+// Start the game when the page loads
+window.addEventListener("load", () => {
+  startGame();
+});
+
+const stage = document.getElementById("evasionStage");
+const nextBtn = document.getElementById("nextBtn");
+const tauntText = document.getElementById("tauntText");
+
+let evadeCount = 0;
+const MAX_EVADE = 23;
+
+const taunts = [
+  "Slow!",
+  "Oh naur",
+  "Missed bruh",
+  "one more",
+  "WAHAHAHHAHAHAH",
+  "oppzz",
+  "tagal",
+  "Yes UCan",
+  "hhuawieieiie",
+  "basic lang toohhh",
+];
+
+
+function startEvasionStage() {
+  evadeCount = 0;
+  stage.classList.add("active");
+  positionButtonSafely();
+}
+
+function positionButtonSafely() {
+  // Use viewport size for positioning
+  const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+  const vh = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+
+  const maxX = vw - nextBtn.offsetWidth;
+  const maxY = vh - nextBtn.offsetHeight;
+
+  let x = Math.random() * maxX;
+  let y = Math.random() * maxY;
+
+  // Clamp just in case
+  x = Math.max(0, Math.min(x, maxX));
+  y = Math.max(0, Math.min(y, maxY));
+
+  nextBtn.style.left = x + "px";
+  nextBtn.style.top = y + "px";
+}
+
+function positionTauntText() {
+  // Move taunt text to random position on screen
+  const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+  const vh = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+
+  const maxX = vw - 200; // Leave some margin
+  const maxY = vh - 100;
+
+  let x = Math.random() * maxX;
+  let y = Math.random() * (maxY * 0.6); // Keep in upper half
+
+  x = Math.max(0, Math.min(x, maxX));
+  y = Math.max(50, Math.min(y, maxY));
+
+  tauntText.style.left = x + "px";
+  tauntText.style.top = y + "px";
+  tauntText.style.transform = "none";
+}
+
+stage.addEventListener("mousemove", e => {
+  if (evadeCount >= MAX_EVADE) return;
+
+  const btnRect = nextBtn.getBoundingClientRect();
+  const dx = Math.abs(e.clientX - (btnRect.left + btnRect.width / 2));
+  const dy = Math.abs(e.clientY - (btnRect.top + btnRect.height / 2));
+
+  if (dx < 80 && dy < 50) {
+    evadeCount++;
+    tauntText.textContent = taunts[evadeCount - 1] || "";
+    positionButtonSafely();
+    positionTauntText();
+  }
+});
+
+
+nextBtn.addEventListener("click", () => {
+  if (evadeCount < MAX_EVADE) return;
+  showCakeStage();
+});
+
+/* ================= CAKE STAGE LOGIC ================= */
+const cakeStage = document.getElementById("cakeStage");
+const cakeSVG = document.getElementById("cakeSVG");
+const cakePieces = [
+  document.getElementById("piece1"),
+  document.getElementById("piece2"),
+  document.getElementById("piece3")
+];
+const candleFlame = document.getElementById("candleFlame");
+const candleBody = document.getElementById("candleBody");
+const candleImg = document.getElementById("candleImg");
+const blowHint = document.getElementById("blowHint");
+const eatHint = document.getElementById("eatHint");
+
+let cakeEaten = [false, false, false];
+let candleBlown = false;
+let audioStream = null;
+let audioContext = null;
+let analyser = null;
+let dataArray = null;
+let blowDetecting = false;
+
+function showCakeStage() {
+  stage.classList.remove("active");
+  cakeStage.style.display = "block";
+  createConfetti();
+  
+  // Play cake appearance sound
+  playCakeSound();
+  
+  // Setup cake click interaction
+  const cakeContainer = document.getElementById("cakeContainer");
+  const cakeInstruction = document.getElementById("cakeInstruction");
+  const birthdayMessage = document.getElementById("birthdayMessage");
+  
+  // Reset state
+  cakeContainer.classList.remove("hidden");
+  cakeInstruction.classList.remove("hidden");
+  birthdayMessage.classList.remove("show");
+  
+  // Add click listener
+  cakeContainer.addEventListener("click", handleCakeClick);
+}
+
+function createConfetti() {
+  const confettiContainer = document.getElementById("confetti");
+  if (!confettiContainer) return;
+  
+  confettiContainer.innerHTML = ""; // Clear previous confetti
+  
+  const colors = ["#ffb3ba", "#ffcccb", "#ffdab9", "#c7ceea", "#b2dfdb", "#c8e6c9", "#fff9c4", "#ffccbc"];
+  
+  for (let i = 0; i < 50; i++) {
+    const confetti = document.createElement("div");
+    confetti.className = "confetti-piece";
+    confetti.style.left = Math.random() * 100 + "%";
+    confetti.style.top = "-10px";
+    confetti.style.width = "10px";
+    confetti.style.height = "10px";
+    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.borderRadius = Math.random() > 0.5 ? "50%" : "0";
+    confetti.style.opacity = Math.random() * 0.7 + 0.3;
+    
+    confettiContainer.appendChild(confetti);
+    
+    // Animate confetti falling
+    const duration = Math.random() * 2 + 2; // 2-4 seconds
+    const xMove = (Math.random() - 0.5) * 200; // Random horizontal movement
+    
+    confetti.animate([
+      { transform: `translateY(0px) translateX(0px) rotate(0deg)`, opacity: 1 },
+      { transform: `translateY(${window.innerHeight + 20}px) translateX(${xMove}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+    ], {
+      duration: duration * 1000,
+      easing: "ease-in"
+    });
+  }
+}
+
+function handleCakeClick() {
+  const cakeContainer = document.getElementById("cakeContainer");
+  const cakeInstruction = document.getElementById("cakeInstruction");
+  const birthdayMessage = document.getElementById("birthdayMessage");
+  
+  // Get cake position for fireworks
+  const cakeRect = cakeContainer.getBoundingClientRect();
+  const cakeX = cakeRect.left + cakeRect.width / 2;
+  const cakeY = cakeRect.top + cakeRect.height / 2;
+  
+  // Create fireworks explosion
+  createFireworks(cakeX, cakeY);
+  
+  // Hide cake and instruction immediately
+  cakeContainer.style.display = "none";
+  cakeInstruction.classList.add("hidden");
+  
+  // Show birthday message word by word after a short delay
+  setTimeout(() => {
+    showBirthdayMessageWithWords();
+  }, 600);
+  
+  // Remove click listener to prevent multiple clicks
+  cakeContainer.removeEventListener("click", handleCakeClick);
+}
+
+function showBirthdayMessageWithWords() {
+  const birthdayMessage = document.getElementById("birthdayMessage");
+  const text = "Happy Birthday, Wabbie! 🎉";
+  const words = text.split(" ");
+  
+  birthdayMessage.innerHTML = ""; // Clear existing content
+  birthdayMessage.classList.add("show");
+  
+  words.forEach((word, index) => {
+    setTimeout(() => {
+      const wordSpan = document.createElement("span");
+      wordSpan.textContent = word;
+      wordSpan.style.display = "inline-block";
+      wordSpan.style.animation = `popWord 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)`;
+      wordSpan.style.marginRight = "8px";
+      birthdayMessage.appendChild(wordSpan);
+      
+      // Play applause and create emojis after last word
+      if (index === words.length - 1) {
+        setTimeout(() => {
+          playApplauseSound();
+          createHappyEmojis();
+        }, 400);
+      }
+    }, index * 300); // Each word appears 300ms after the previous
+  });
+}
+
+function playApplauseSound() {
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioContext.currentTime;
+    
+    // Create a happy birthday audience cheer with musical notes
+    const cheerDuration = 2; // 2 second cheer
+    const notes = [523.25, 587.33, 659.25, 783.99]; // C5, D5, E5, G5 - Happy major scale notes
+    
+    // Create multiple overlapping cheering voices
+    for (let voice = 0; voice < 5; voice++) {
+      const voiceDelay = voice * 0.1;
+      
+      for (let i = 0; i < 6; i++) {
+        const startTime = now + voiceDelay + (i * 0.25);
+        if (startTime > now + cheerDuration) break;
+        
+        // Create an oscillator for each "cheer" note
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        
+        // Random note from the scale
+        const noteFreq = notes[Math.floor(Math.random() * notes.length)];
+        osc.frequency.setValueAtTime(noteFreq, startTime);
+        
+        // Add slight frequency variation for natural sound
+        osc.frequency.exponentialRampToValueAtTime(noteFreq * 1.02, startTime + 0.15);
+        
+        // Create a cheering envelope
+        gain.gain.setValueAtTime(0, startTime);
+        gain.gain.linearRampToValueAtTime(0.2, startTime + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.05, startTime + 0.15);
+        
+        osc.type = "sine";
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        
+        osc.start(startTime);
+        osc.stop(startTime + 0.15);
+      }
+    }
+    
+    // Add noise burst for crowd excitement
+    const noise = audioContext.createBufferSource();
+    const buffer = audioContext.createBuffer(1, audioContext.sampleRate * cheerDuration, audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    
+    for (let j = 0; j < buffer.length; j++) {
+      data[j] = (Math.random() * 2 - 1) * 0.15;
+    }
+    
+    noise.buffer = buffer;
+    const noiseGain = audioContext.createGain();
+    const filter = audioContext.createBiquadFilter();
+    
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(1000, now);
+    
+    noiseGain.gain.setValueAtTime(0.1, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + cheerDuration);
+    
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioContext.destination);
+    
+    noise.start(now);
+    noise.stop(now + cheerDuration);
+  } catch (e) {
+    // Audio context not available
+  }
+}
+
+function createHappyEmojis() {
+  const happyEmojis = ["😊", "😄", "🥳", "😍", "🎊", "✨", "🌟", "💫"];
+  const emojiCount = 20;
+  
+  for (let i = 0; i < emojiCount; i++) {
+    const emoji = document.createElement("div");
+    emoji.className = "happy-emoji";
+    emoji.textContent = happyEmojis[Math.floor(Math.random() * happyEmojis.length)];
+    emoji.style.position = "fixed";
+    emoji.style.left = Math.random() * 100 + "%";
+    emoji.style.top = "50%";
+    emoji.style.fontSize = "32px";
+    emoji.style.pointerEvents = "none";
+    emoji.style.zIndex = "999";
+    emoji.style.animation = `emojiPop 2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`;
+    emoji.style.animationDelay = (i * 50) + "ms";
+    
+    document.body.appendChild(emoji);
+    
+    // Remove emoji after animation
+    setTimeout(() => {
+      emoji.remove();
+    }, 2000 + (i * 50));
+  }
+}
+
+function createFireworks(x, y) {
+  const colors = ["#ffb3ba", "#ffcccb", "#ffdab9", "#ff99cc", "#c7ceea", "#b2dfdb", "#c8e6c9", "#fff9c4", "#ffccbc", "#ff6b9d", "#ffc8dd", "#a8edea", "#fed6e3"];
+  const particleCount = 60;
+  
+  for (let i = 0; i < particleCount; i++) {
+    const particle = document.createElement("div");
+    particle.className = "firework-particle";
+    particle.style.left = x + "px";
+    particle.style.top = y + "px";
+    particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    
+    document.body.appendChild(particle);
+    
+    // Random angle for explosion
+    const angle = (Math.PI * 2 * i) / particleCount + (Math.random() - 0.5);
+    const velocity = 10 + Math.random() * 10; // Speed of particle
+    const vx = Math.cos(angle) * velocity;
+    const vy = Math.sin(angle) * velocity;
+    
+    let px = x;
+    let py = y;
+    let vxCurrent = vx;
+    let vyCurrent = vy;
+    const gravity = 0.2;
+    let life = 1;
+    
+    function animateParticle() {
+      life -= 0.015;
+      if (life <= 0) {
+        particle.remove();
+        return;
+      }
+      
+      vyCurrent += gravity; // Apply gravity
+      px += vxCurrent;
+      py += vyCurrent;
+      
+      particle.style.left = px + "px";
+      particle.style.top = py + "px";
+      particle.style.opacity = life;
+      
+      requestAnimationFrame(animateParticle);
+    }
+    
+    animateParticle();
+  }
+}
+
+
+
+// Position candle relative to cake image/container
+</script>
+</html>
